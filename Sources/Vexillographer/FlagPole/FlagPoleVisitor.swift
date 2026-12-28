@@ -25,7 +25,10 @@ class FlagPoleVisitor: FlagVisitor {
         self.lookup = lookup
     }
 
-    func beginContainer(keyPath: FlagKeyPath, containerType: any FlagContainer.Type) {
+    func beginContainer(keyPath: FlagKeyPath, containerType: Any.Type) {
+        guard let containerType = containerType as? any FlagContainer.Type else {
+            return
+        }
         let container = containerType.init(_flagKeyPath: keyPath, _flagLookup: lookup)
         keyPathByFlagKeyPath.merge(container.keyPathByFlagKeyPath, uniquingKeysWith: { $1 })
     }

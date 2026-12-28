@@ -29,14 +29,15 @@ private struct FlagPoleModifier<RootGroup: FlagContainer>: ViewModifier {
     var flagPole: FlagPole<RootGroup>
     var editableSource: (any FlagValueSource)?
 
+    @State
+    private var cache = FlagPoleTreeCache()
+
     func body(content: Content) -> some View {
-        // TODO: Can cache this.
-        let visitor = FlagPoleVisitor(lookup: flagPole)
-        flagPole.walk(visitor: visitor)
+        let tree = cache.tree(for: flagPole)
         return content
             .transformEnvironment(\.flagPoleContext) {
-                $0.items = visitor.items
-                $0.keyPathByFlagKeyPath = visitor.keyPathByFlagKeyPath
+                $0.items = tree.items
+                $0.keyPathByFlagKeyPath = tree.keyPathByFlagKeyPath
                 $0.editableSource = editableSource
                 $0.streamManager = flagPole.manager
             }
