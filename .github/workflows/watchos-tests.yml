@@ -28,8 +28,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        xcode: [ "26.2", "26.3", "26.4" ]
-        os: [ macos-26 ]
+        # The latest Xcode for each version of Swift that we support
+        include:
+          - { xcode: "26.3", os: macos-26 }   # Swift 6.2
+          - { xcode: "26.6", os: macos-26 }   # Swift 6.3
+          - { xcode: "27.2", os: xcode-27 }   # Swift 6.4
     runs-on: ${{ matrix.os }}
 
     env:
@@ -42,7 +45,7 @@ jobs:
         run: |
           set -o pipefail && \
           NSUnbufferedIO=YES \
-          xcrun xcodebuild build -workspace . -scheme Vexil -skipMacroValidation -destination "platform=watchOS Simulator,name=Apple Watch Ultra 3 (49mm)" \
+          xcrun xcodebuild build -workspace . -scheme Vexil -skipMacroValidation -destination "generic/platform=watchOS Simulator" \
           | xcbeautify --renderer github-actions
 
   build-watchos:
