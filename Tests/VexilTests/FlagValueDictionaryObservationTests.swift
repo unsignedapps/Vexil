@@ -14,7 +14,6 @@
 import Testing
 @testable import Vexil
 
-@Suite("Observing a FlagValueDictionary")
 struct FlagValueDictionaryObservationTests {
 
     @Test
