@@ -17,7 +17,7 @@ import Foundation
 import Testing
 @testable import Vexil
 
-@Suite("Observing sources that use notifications", .serialized)
+@Suite(.serialized)
 struct NotificationObservationTests {
 
     // MARK: - UserDefaults
