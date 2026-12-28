@@ -80,9 +80,20 @@ struct FlagTextField<Value: FlagValue>: View {
             }
             let newText = format(cachedText)
             self.cachedText = newText
-            value[keyPath: formatted] = newText
+            Self.save(newText, to: $value, formatted: formatted)
         }
         .focused($isFocused)
+    }
+
+    /// Saves the edited text to the flag, unless it matches the current value.
+    ///
+    /// Saving always creates an override in the editable source, so we don't want to do that when
+    /// someone focuses the field and leaves again without changing anything.
+    static func save(_ text: String, to value: Binding<Value>, formatted: WritableKeyPath<Value, String>) {
+        guard value.wrappedValue[keyPath: formatted] != text else {
+            return
+        }
+        value.wrappedValue[keyPath: formatted] = text
     }
 
     /// Can this be computed key path?
