@@ -10,27 +10,57 @@ The second library product of Vexil is Vexillographer, a small SwiftUI tool for 
 
 ## Usage
 
-You include it in your project somewhere and initialise it with a `FlagPole` and `FlagValueSource`:
+You include it in your project somewhere and initialise it with a `FlagPole` and the source you want to edit:
 
 ```swift
 import Vexillographer
 
-struct MyView: View {
+struct FlagsView: View {
 
     let flagPole = FlagPole(hoist: AppFlags.self)
-    
+
     var body: some View {
-        NavigationView {
-            Form {
-                Vexillographer(flagPole: flagPole, source: UserDefaults.standard)
-            }
+        NavigationStack {
+            Vexillographer(flagPole: flagPole, editableSource: UserDefaults.standard)
         }
     }
-    
+
 }
 ```
 
-Vexillographer will then display a that lists all of your `Flag`s and `FlagGroup`s, allowing you to drill down your configured flags and edit their values directly.
+Vexillographer will then display a searchable list of all of your `Flag`s and `FlagGroup`s, allowing you to drill down your configured flags and edit their values directly.
+
+Vexillographer provides its own list and search field, so place it directly inside a navigation container rather than inside a `Form` or `List`.
+
+If you pass `nil` as the `editableSource`, or leave it out, the flags are displayed read-only.
+
+### Using flag controls in your own views
+
+You can also show individual flags in your own views with ``FlagControl``. Attach the flag pole to a parent view with the `flagPole(_:editableSource:)` modifier, and every `FlagControl` and `Vexillographer` inside it will use that flag pole:
+
+```swift
+import Vexillographer
+
+struct SettingsView: View {
+
+    let flagPole = FlagPole(hoist: AppFlags.self)
+
+    var body: some View {
+        NavigationStack {
+            List {
+                FlagControl(flagPole.$developerMenuEnabled) { configuration in
+                    FlagToggle(configuration: configuration)
+                }
+                NavigationLink("All Flags") {
+                    Vexillographer()
+                }
+            }
+        }
+        .flagPole(flagPole, editableSource: UserDefaults.standard)
+    }
+
+}
+```
 
 ## Where to put Vexillographer
 
@@ -43,6 +73,7 @@ Instead, create a separate app and using [App Groups][app-groups] setup [shared 
 ### Beautiful Flag Editing
 
 - ``Vexillographer/Vexillographer``
+- ``FlagControl``
 
 [app-groups]: https://developer.apple.com/documentation/bundleresources/entitlements/com_apple_security_application-groups
 [shared-userdefaults]: https://medium.com/ios-os-x-development/shared-user-defaults-in-ios-3f15cd2c9409

@@ -307,7 +307,36 @@ for await value in flagPole.$someFlag {
 
 ## Vexillographer
 
-Vexillographer is not yet available under Vexil 3.
+Vexillographer is still created with a `FlagPole` and the source you want to edit,
+but it now provides its own list and search field:
+
+```swift
+// Vexil 2
+NavigationView {
+    Form {
+        Vexillographer(flagPole: flagPole, source: UserDefaults.standard)
+    }
+}
+
+// Vexil 3
+NavigationStack {
+    Vexillographer(flagPole: flagPole, editableSource: UserDefaults.standard)
+}
+```
+
+To migrate:
+
+1. Rename the `source:` parameter to `editableSource:`. The old label still compiles,
+   with a deprecation warning and a fix-it.
+2. Remove the `Form` or `List` you wrapped Vexillographer in. Keep the navigation container.
+3. `Vexillographer` is no longer generic. If you wrote the type out, replace
+   `Vexillographer<AppFlags>` with `Vexillographer`.
+
+Importing `Vexillographer` now also imports `Vexil`.
+
+If you want to show individual flags in your own views, attach the flag pole to a parent view
+with the `flagPole(_:editableSource:)` modifier and use `FlagControl`. See the Vexillographer
+documentation for an example.
 
 ## Flag Diagnostics
 
