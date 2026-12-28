@@ -46,6 +46,23 @@ public final class FlagValueSourceCoordinator<Source: NonSendableFlagValueSource
 
 // MARK: - Flag Value Source Conformance
 
+package extension FlagValueSourceCoordinator {
+
+    /// Whether this coordinator wraps exactly the given source instance.
+    ///
+    /// Sources are compared by identity because `flagValueSourceID` does not always tell two
+    /// instances apart: every `UserDefaults` suite other than `.standard` has the same ID.
+    /// Value-type sources have no identity and never match.
+    func wraps(_ other: Source) -> Bool {
+        guard type(of: other) is AnyClass else {
+            return false
+        }
+        let otherID = ObjectIdentifier(other as AnyObject)
+        return source.withLockUnchecked { ObjectIdentifier($0 as AnyObject) == otherID }
+    }
+
+}
+
 extension FlagValueSourceCoordinator: FlagValueSource {
 
     public var flagValueSourceID: String {

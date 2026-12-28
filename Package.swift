@@ -95,4 +95,16 @@ package.targets.append(
     ),
 )
 
+// MARK: - Vexillographer Testing
+
+package.targets.append(
+    .testTarget(
+        name: "VexillographerTests",
+        dependencies: [
+            .target(name: "Vexil"),
+            .target(name: "Vexillographer"),
+        ],
+    ),
+)
+
 #endif

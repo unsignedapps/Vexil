@@ -12,7 +12,6 @@
 //===----------------------------------------------------------------------===//
 
 import SwiftUI
-import Vexil
 import Vexillographer
 
 struct RootView: View {
@@ -32,10 +31,7 @@ struct RootView: View {
                 }
             }
         }
-        .flagPole(
-            Dependencies.current.flags,
-            editableSource: Dependencies.current.flags._sources.first,
-        )
+        .flagPole(Dependencies.current.flags, editableSource: UserDefaults.standard)
         .flagControlStyle(.doubleAndBoolean)
 
     }
