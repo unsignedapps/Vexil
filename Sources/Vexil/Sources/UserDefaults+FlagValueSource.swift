@@ -28,8 +28,11 @@ import UIKit
 extension UserDefaults: NonSendableFlagValueSource {
 
     /// A unique identifier for the flag value source.
+    ///
+    /// There is no way to ask a `UserDefaults` for its suite name, so every instance other than
+    /// `.standard` is identified by its object identity.
     public var flagValueSourceID: String {
-        flagValueSourceName
+        self == UserDefaults.standard ? flagValueSourceName : "\(flagValueSourceName).\(ObjectIdentifier(self))"
     }
 
     /// The name of the Flag Value Source
