@@ -6,7 +6,9 @@ An in depth at how Vexil calculates the key for each of its flags, and how you c
 
 Lets be honest, any Feature Flag or Feature Toggle platform is just a glorified Key-Value store, and all Vexil does is map string-based keys into a strongly-typed hierarchy and provide a (hopefully) nice developer experience.
 
-It's very important then when working with different ``FlagValueSource``s that you know how Vexil maps the ``FlagContainer``, ``FlagGroup`` and ``Flag``s into something that can work with any key-value store.
+It's very important then when working with different ``FlagValueSource``s that you know how Vexil maps the ``FlagContainer``, `@FlagGroup`s and `@Flag`s into something that can work with any key-value store.
+
+> Important: Every flag in a ``FlagPole`` must have a unique key. Vexillographer will stop with an error message naming the flags if it finds two with the same key.
 
 ## FlagPole Configuration
 
@@ -21,7 +23,7 @@ let flagPole = FlagPole(hoist: MyFlags.self, configuration: config)
 
 Vexil supports a number of different strategies to encoding keys. The default approach is the `kebabcase` encoding with period (`.`) separators.
 
-You can find the key of a ``Flag`` at any time using its ``Flag/key`` property.
+You can find the key of a `@Flag` at any time using its ``FlagWigwag/key`` property.
 
 #### Kebab-case encoding
 
@@ -70,10 +72,10 @@ print(flagPole.subgroup.secondSubgroup.$myAwesomeFlag.key)
 
 ## Flag Key Overrides
 
-Sometimes though you want to override how a specific flag calculates its key. Vexil allows you to pass in a ``Flag/CodingKeyStrategy`` when you declare your ``Flag`` to alter how its key is calculated:
+Sometimes though you want to override how a specific flag calculates its key. Vexil allows you to pass in a ``VexilConfiguration/FlagKeyStrategy`` when you declare your `@Flag` to alter how its key is calculated:
 
 ```swift
-@Flag(codingKeyStrategy: .snakecase, description: "My Awesome Flag")
+@Flag(keyStrategy: .snakecase, description: "My Awesome Flag")
 var myAwesomeFlag = false
 
 // Key is "subgroup.second-subgroup.my_awesome_flag"
@@ -83,10 +85,10 @@ That would leave `myAwesomeFlag` calculating its key as `"subgroup.second-subgro
 
 ### Custom Key
 
-You can also go for a manually specified key instead of a calculated one using a ``Flag/CodingKeyStrategy`` of `.customKey("my-key")`:
+You can also go for a manually specified key instead of a calculated one using a ``VexilConfiguration/FlagKeyStrategy`` of `.customKey("my-key")`:
 
 ```swift
-@Flag(codingKeyStrategy: .customKey("my-key"), description: "My Awesome Flag")
+@Flag(keyStrategy: .customKey("my-key"), description: "My Awesome Flag")
 var myAwesomeFlag = false
 
 // Key is "subgroup.second-subgroup.my-key"
@@ -94,10 +96,10 @@ var myAwesomeFlag = false
 
 ### Custom Key Path
 
-But sometimes your ``FlagValueSource`` doesn't play nice, or the people naming flags in the backend don't provide the same structure that you want your local flags to be in. You can instead set a manual key path. In this case the ``FlagPole`` will ignore the location of the ``Flag`` in the flag structure and will just use the key you specify.
+But sometimes your ``FlagValueSource`` doesn't play nice, or the people naming flags in the backend don't provide the same structure that you want your local flags to be in. You can instead set a manual key path. In this case the ``FlagPole`` will ignore the location of the `@Flag` in the flag structure and will just use the key you specify.
 
 ```swift
-@Flag(codingKeyStrategy: .customKeyPath("my-key"), description: "My Awesome Flag")
+@Flag(keyStrategy: .customKeyPath("my-key"), description: "My Awesome Flag")
 var myAwesomeFlag = false
 
 // Key is "my-key"
@@ -105,10 +107,11 @@ var myAwesomeFlag = false
 
 ## FlagGroup Overrides
 
-While a ``FlagGroup`` doesn't have an explicit key of its own, it does form part of the calculated key. For example, if we declared our `MyFlags` structure as:
+While a `@FlagGroup` doesn't have an explicit key of its own, it does form part of the calculated key. For example, if we declared our `MyFlags` structure as:
 
 ```swift
-struct MyFlags: FlagContainer {
+@FlagContainer
+struct MyFlags {
     
     @FlagGroup("A subgroup of flags")
     var subgroup: Subgroup
@@ -118,18 +121,19 @@ struct MyFlags: FlagContainer {
 
 Then `"subgroup"` would form the first part of the key as calculated in the examples above.
 
-Similarly to the ``Flag``s, we can customise the calculation of the ``FlagGroup``s key by passing in a custom ``FlagGroup/CodingKeyStrategy``.
+Similarly to the `@Flag`s, we can customise the calculation of the `@FlagGroup`s key by passing in a custom ``VexilConfiguration/GroupKeyStrategy``.
 
-``FlagGroup/CodingKeyStrategy`` supports most of the same basic options as the ``Flag`` above (eg, `.kebabcase`, `.snakecase`, and `.customKey(String)`), but it does not support a `.customKeyPath(String)`, because it does not have its own key calculated.
+``VexilConfiguration/GroupKeyStrategy`` supports most of the same basic options as the `@Flag` above (eg, `.kebabcase`, `.snakecase`, and `.customKey(String)`), but it does not support a `.customKeyPath(String)`, because it does not have its own key calculated.
 
 ### Skipping FlagGroups
 
-It does support an additional ``FlagGroup/CodingKeyStrategy`` though: `.skip`. Which will ignore that ``FlagGroup``s key in the calculation:
+It does support an additional ``VexilConfiguration/GroupKeyStrategy`` though: `.skip`. Which will ignore that `@FlagGroup`s key in the calculation:
 
 ```swift
-struct MyFlags: FlagContainer {
+@FlagContainer
+struct MyFlags {
     
-    @FlagGroup(codingKeyStrategy: .skip, description: "A second-level subgroup of flags")
+    @FlagGroup(keyStrategy: .skip, description: "A second-level subgroup of flags")
     var secondSubgroup: SecondSubgroup
     
 }
