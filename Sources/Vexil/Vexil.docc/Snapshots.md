@@ -4,7 +4,7 @@ A tour of Snapshots, which are one of the most versatile features of Vexil.
 
 ## Overview
 
-Snapshots are one of the most versatile features of Vexil. They are used to support [real-time flag monitoring](<doc:FlagPublishing>) using Combine and provide the primary source of mutability to a ``FlagPole``.
+Snapshots are one of the most versatile features of Vexil. They are used to support [real-time flag monitoring](<doc:FlagPublishing>) using Combine or `AsyncSequence` and provide the primary source of mutability to a ``FlagPole``.
 
 ## Mutating the FlagPole
 
@@ -23,7 +23,7 @@ snapshot.subgroup.myBooleanFlag = true
 flagPole.insert(snapshot: snapshot, at: 0)
 ```
 
-The source hierarchy is also accessible via `FlagPole._sources` if you want to manipulate it directly.
+You can also manipulate the source hierarchy directly with ``FlagPole/updateSources(_:)``.
 
 ## Mutating a FlagValueSource
 
@@ -37,12 +37,12 @@ let snapshot = flagPole.emptySnapshot()
 snapshot.subgroup.myBooleanFlag = true
 
 // save that to the UserDefaults
-try flagPole.save(snapshot: snapshot, to: UserDefaults.standard)
+try flagPole.save(snapshot: snapshot, to: FlagValueSourceCoordinator(uncheckedSource: UserDefaults.standard))
 ```
 
 ## How snapshots work
 
-You can think of ``Snapshot``s as a simple mutable dictionary of flag values. It is literally a `[String: Any]` where the string key corresponds to the flag's key, and the value is the Flag's value. It then uses the same logic as a ``FlagPole`` in routing requests for the flag's value to the internal dictionary.
+You can think of ``Snapshot``s as a simple mutable dictionary of flag values. Each string key corresponds to a flag's key, and the value is that flag's value. It then uses the same logic as a ``FlagPole`` in routing requests for the flag's value to the internal dictionary.
 
 This follows the design philosophy in Vexil that a ``FlagValueSource`` should only return a value if it has been explicitly set in that source, and should otherwise return `nil` to allow the next ``FlagValueSource`` to be consulted.
 
@@ -52,7 +52,7 @@ There are two ways to create a ``Snapshot``, empty or full.
 
 ### Empty snapshots
 
-When taking an empty snapshot, its internal dictionary is also empty, and the request for the Flag's value (when used as a ``FlagValueSource``) will be `nil`. If you access the ``Flag/wrappedValue`` property directly (eg. `flagPole.subgroup.myBooleanFlag`) it will return the flag's **default value**.
+When taking an empty snapshot, its internal dictionary is also empty, and the request for the Flag's value (when used as a ``FlagValueSource``) will be `nil`. If you access the flag on the snapshot directly (eg. `snapshot.subgroup.myBooleanFlag`) it will return the flag's **default value**.
 
 Empty snapshots are typically used for mutating the ``FlagPole`` or a ``FlagValueSource``.
 
@@ -66,7 +66,7 @@ let snapshot = flagPole.emptySnapshot()
 
 When taking a full snapshot, the ``FlagPole`` will walk the flag hierarchy and copy the current value of every flag into the ``Snapshot``, so the internal dictionary will contain every flag key => value currently known.
 
-Full snapshots are used by the ``FlagPole``'s `Publisher` when emitting changes.
+Full snapshots are used by ``FlagPole/snapshotPublisher`` and ``FlagPole/snapshots`` when emitting changes.
 
 ```swift
 let flagPole = FlagPole(hoist: MyFlags.self)
@@ -82,7 +82,7 @@ Your ``FlagValueSource`` doesn't even need to be a part of the [flag hierarchy](
 
 ```swift
 let flagPole = FlagPole(hoist: MyFlags.self)
-let source = UserDefaults.standard
+let source = FlagValueSourceCoordinator(uncheckedSource: UserDefaults.standard)
 
 let snapshot = flagPole.snapshot(of: source)        // contains all the flags that were set in UserDefaults.standard
 ```
