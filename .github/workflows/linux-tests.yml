@@ -33,8 +33,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        swift: [ "swift:6.2", "swift:6.3" ]
+        swift: [ "swift:6.2", "swift:6.3", "swift:6.4" ]
         os: [ amazonlinux2, jammy, rhel-ubi9, noble ]
+        # Swift 6.4 replaced Amazon Linux 2 with Amazon Linux 2023
+        exclude:
+          - { swift: "swift:6.4", os: amazonlinux2 }
+        include:
+          - { swift: "swift:6.4", os: amazonlinux2023 }
 
     container:
       image: ${{ matrix.swift }}-${{ matrix.os }}
