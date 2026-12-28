@@ -62,11 +62,11 @@ extension UserDefaults: NonSendableFlagValueSource {
     /// Emits when this instance is changed from within the app, and whenever the app becomes active, as the values
     /// could have been changed by another app sharing the same suite while we were in the background.
     public func flagValueChanges(keyPathMapper: @Sendable @escaping (String) -> FlagKeyPath) -> AsyncStream<FlagChange> {
+        // We use raw notification names below because the class properties are painfully @MainActor
         var notifications: [(name: Notification.Name, object: AnyObject?)] = [
             (UserDefaults.didChangeNotification, self),
         ]
 
-// We use the raw values here because the class properties are painfully @MainActor
 #if os(macOS)
         notifications.append((.init("NSApplicationDidBecomeActiveNotification"), nil))
 #elseif !os(watchOS)

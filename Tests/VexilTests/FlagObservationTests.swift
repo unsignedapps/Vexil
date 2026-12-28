@@ -40,6 +40,39 @@ struct FlagObservationTests {
         try await recorder.waitUntil { $0 == [ false, true ] }
     }
 
+    // MARK: - FlagValueDictionary
+
+    @Test
+    func `A dictionary is observed again after being removed and added back`() async throws {
+        let source = FlagValueDictionary()
+        let pole = FlagPole(hoist: TestFlags.self, sources: [ source ])
+        let recorder = Recorder(pole.$flag)
+        try await recorder.waitUntil { $0 == [ false ] }
+
+        try await Task.sleep(for: .milliseconds(100))
+        pole.updateSources { $0 = [] }
+        try await Task.sleep(for: .milliseconds(100))
+        pole.updateSources { $0 = [ source ] }
+        try await Task.sleep(for: .milliseconds(100))
+
+        try source.setFlagValue(true, key: "flag")
+        try await recorder.waitUntil { $0 == [ false, true ] }
+    }
+
+    @Test
+    func `A dictionary can be observed by more than one flag pole`() async throws {
+        let source = FlagValueDictionary()
+        let first = Recorder(FlagPole(hoist: TestFlags.self, sources: [ source ]).$flag)
+        let second = Recorder(FlagPole(hoist: TestFlags.self, sources: [ source ]).$flag)
+        try await first.waitUntil { $0 == [ false ] }
+        try await second.waitUntil { $0 == [ false ] }
+
+        try await Task.sleep(for: .milliseconds(100))
+        try source.setFlagValue(true, key: "flag")
+        try await first.waitUntil { $0 == [ false, true ] }
+        try await second.waitUntil { $0 == [ false, true ] }
+    }
+
     // MARK: - UserDefaults
 
 #if !os(watchOS)
