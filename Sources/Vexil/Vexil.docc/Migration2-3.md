@@ -21,12 +21,12 @@ memory consumption.
 ## Minimum Version
 
 Vexil 3 has been rewritten from the ground up to make heavy use of Swift Macros and Structured
-Concurrency. As such as has the following minimum supported requirements:
+Concurrency. As such it has the following minimum supported requirements:
 
 ### Development Environment
 
-- Swift 5.10
-- Xcode 15.4+
+- Swift 6.2
+- Xcode 26.0+
 
 ### Operating Systems
 
@@ -35,7 +35,7 @@ Concurrency. As such as has the following minimum supported requirements:
 - tvOS 15.0 (previously 13.0)
 - watchOS 8.0 (previously 6.0)
 - visionOS 1.0
-- Linux variants supporting Swift 5.10+
+- Linux variants supporting Swift 6.2+
 
 ## Flag Declarations
 
@@ -289,8 +289,8 @@ flagPole.$someFlag.publisher
 ```
 
 Under Vexil 3 you can access the same functionality by subscribing to the generated peer property directly.
-This subscribes to the list of changes under the hood so it can defer fetching and comparing values until
-it knows it has changed. It's also available as an `AsyncSequence`.
+This subscribes to the list of changes under the hood so it can defer fetching values until it knows they
+may have changed. It's also available as an `AsyncSequence`.
 
 ```swift
 // Subscribe to changes of a single flag
@@ -304,6 +304,30 @@ for await value in flagPole.$someFlag {
     // Do something with value
 }
 ```
+
+>Note:
+>
+>Under Vexil 2 this publisher removed duplicates if your flag's value was `Equatable`. Vexil 3 emits every time the
+>flag may have changed, even if its value is the same. Add `.removeDuplicates()` if you want the previous behaviour.
+
+## Flag Value Sources
+
+A ``FlagValueSource`` must now be `Sendable`. `UserDefaults` and `NSUbiquitousKeyValueStore` are not, so wrap
+them in a ``FlagValueSourceCoordinator`` when you pass them to a ``FlagPole``:
+
+```swift
+// Vexil 2
+FlagPole(hoist: MyFlags.self, sources: [ UserDefaults.standard ])
+
+// Vexil 3
+FlagPole(hoist: MyFlags.self, sources: [ FlagValueSourceCoordinator(uncheckedSource: UserDefaults.standard) ])
+```
+
+If you have your own sources, `name` is now `flagValueSourceName`, `valuesDidChange(keys:)` is replaced by
+``FlagValueSource/flagValueChanges(keyPathMapper:)``, and you need to provide a unique `flagValueSourceID`.
+See <doc:CustomSources> for examples.
+
+To change the sources of an existing ``FlagPole`` use ``FlagPole/updateSources(_:)``, as `_sources` is now read-only.
 
 ## Vexillographer
 
@@ -340,4 +364,6 @@ documentation for an example.
 
 ## Flag Diagnostics
 
-Flag Diagnostic support is not yet available under Vexil 3. 
+Flag Diagnostics (`makeDiagnostics()` and `makeDiagnosticsPublisher()`) are not available in Vexil 3.
+If you rely on them, stay on Vexil 2 for now.
+

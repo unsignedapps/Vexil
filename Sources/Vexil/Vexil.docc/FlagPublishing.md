@@ -1,46 +1,61 @@
 # Flag Publishing
 
-Vexil supports real-time updates when flag values change through the use of Combine.
+Vexil supports real-time updates when flag values change through Combine publishers and `AsyncSequence`s.
 
 ## Overview
 
-A key part of declarative programming is the ability to react to changes over time. Vexil supports this by declaring a `Publisher` that will deliver a ``Snapshot`` of the ``FlagPole`` any time one of its values changes.
-
-This could be the addition or removal of a ``FlagValueSource`` or one of those sources reporting the change. Either way, a new ``Snapshot`` will be delivered that you can subscribe to.
-
-```swift
-let flagPole = FlagPole(hoist: MyFlags.self)
-
-flagPole.publisher
-    .sink { snapshot in
-        // ... do something with the flag snapshot
-    }
-```
+A key part of declarative programming is the ability to react to changes over time. Any time a ``FlagValueSource`` is added or removed, or one of those sources reports a change, the ``FlagPole`` lets its subscribers know.
 
 ### Subscribing to individual flags
 
-A common approach is to subscribe to an individual flag and update your app in response to any changes in that flag's value:
+A common approach is to subscribe to an individual flag and update your app when that flag changes. Prefix the flag with a `$` to access its ``FlagWigwag``, which is both a `Publisher` and an `AsyncSequence`:
 
 ```swift
 let flagPole = FlagPole(hoist: MyFlags.self)
 
-flagPole.publisher
-    .map { $0.subgroup.myBooleanFlag }
+flagPole.subgroup.$myBooleanFlag
+    .sink { value in
+        // .. do something with the value
+    }
+
+for await value in flagPole.subgroup.$myBooleanFlag {
+    // .. do something with the value
+}
+```
+
+The current value is emitted immediately, and then again every time the flag may have changed. That can include values you've already seen, so if you only want to know when the value is different, remove the duplicates:
+
+```swift
+flagPole.subgroup.$myBooleanFlag
     .removeDuplicates()
-    .sink { flag in
-        // .. do something when flag changes from false <-> true.
+    .sink { value in
+        // .. do something when the flag value is different
     }
 ```
 
-An in fact Vexil provides a convenience `Publisher` for this scenario:
+You can do the same with the `AsyncSequence` by importing [AsyncAlgorithms](https://github.com/apple/swift-async-algorithms).
+
+### Subscribing to the whole flag pole
+
+There are three ways to subscribe to every flag, depending on what you need:
+
+| Publisher | AsyncSequence | Emits |
+|-----------|---------------|-------|
+| ``FlagPole/flagPublisher`` | ``FlagPole/flags`` | Your root ``FlagContainer``. Values are looked up when you access them. |
+| ``FlagPole/snapshotPublisher`` | ``FlagPole/snapshots`` | A ``Snapshot`` of the values, which will not change after it was emitted. |
+| ``FlagPole/changePublisher`` | ``FlagPole/changes`` | A ``FlagChange`` describing which flags have changed. |
 
 ```swift
-let flagPole = FlagPole(hoist: MyFlags.self)
-
-flagPole.subgroup.$myBooleanFlag.publisher
-    .sink { flag in
-        // .. do something when the flag value changes
+flagPole.flagPublisher
+    .sink { flags in
+        // ... do something with the flags
     }
 ```
 
-**Note:** If the type of your ``Flag`` also conforms to `Equatable`, the flag-specific publisher will emit the value only when it has changed (using `removeDuplicates()`). If your ``Flag`` does not conform to `Equatable` it will be unable to remove the duplicates and emit every time the ``FlagPole`` changes.
+Prefer ``FlagPole/flagPublisher`` unless you need the values to be stable, as taking a snapshot needs to look up every changed flag.
+
+These emit whenever flags *may* have changed. `UserDefaults`, for example, can't tell us which of its keys were changed.
+
+### Changes from other apps
+
+If you share a `UserDefaults` suite between apps, changes made by another app are picked up the next time your app becomes active. This is not supported on watchOS.

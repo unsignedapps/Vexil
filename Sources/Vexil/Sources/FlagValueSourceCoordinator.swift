@@ -50,8 +50,8 @@ package extension FlagValueSourceCoordinator {
 
     /// Whether this coordinator wraps exactly the given source instance.
     ///
-    /// Sources are compared by identity because `flagValueSourceID` does not always tell two
-    /// instances apart: every `UserDefaults` suite other than `.standard` has the same ID.
+    /// Sources are compared by identity because `flagValueSourceID` is supplied by the source
+    /// and does not always tell two instances apart.
     /// Value-type sources have no identity and never match.
     func wraps(_ other: Source) -> Bool {
         guard type(of: other) is AnyClass else {

@@ -9,19 +9,20 @@ Vexil (named for Vexillology) is a Swift package for managing feature flags (als
 * Define your flags in a structured tree
 * Extensible to support any backend flag storage or platform
 * Take and apply snapshots of flag states
-* Get real-time flag updates using Combine
+* Get real-time flag updates using Combine or `AsyncSequence`
 * Vexillographer: A simple SwiftUI interface for editing flags
 
-## Vexil 3 Migration
+## Vexil 3
 
-Vexil 3 is currently under active development and is a full rewrite using
- [Swift Macros](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/macros/)
+Vexil 3 is a full rewrite using [Swift Macros](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/macros/)
 and the [Visitor Pattern](https://en.wikipedia.org/wiki/Visitor_pattern) to reduce usage of
-[Mirror]https://developer.apple.com/documentation/Swift/Mirror and memory usage as well as
-improving the overall performance.
+[Mirror](https://developer.apple.com/documentation/Swift/Mirror) and memory usage as well as
+improving the overall performance. It is currently a release candidate.
 
-The document below describes current the current stable 2.x version. If you'd like to learn more about Vexil 3 see
-the [Migrating Guide](<doc:Migration2-3>).
+This document describes Vexil 3. If you're upgrading from Vexil 2 see the [Migration Guide](<doc:Migration2-3>),
+or if you're staying on Vexil 2 for now see the [`release/v2` branch](https://github.com/unsignedapps/Vexil/tree/release/v2).
+
+## Usage
 
 ### Defining Flags
 
@@ -32,10 +33,11 @@ Vexil supports a tree of flags, so we need a structure to hold them:
 ```swift
 import Vexil
 
-struct LoginFlags: FlagContainer {
+@FlagContainer
+struct LoginFlags {
 
     @Flag("Enables the forgot password button on the login screen and associated flows")
-    var forgotPassword: Bool
+    var forgotPassword = false
 
 }
 ```
@@ -85,7 +87,9 @@ The Vexil `FlagPole` supports multiple backend flag sources, and ships with the 
 
 | Name | Description |
 |------|-------------|
-| `UserDefaults` | Any `UserDefaults` instance automatically conforms to ``FlagValueSource`` |
+| `UserDefaults` | Wrap any `UserDefaults` instance in a ``FlagValueSourceCoordinator``. |
+| `NSUbiquitousKeyValueStore` | Wrap any `NSUbiquitousKeyValueStore` instance in a ``FlagValueSourceCoordinator``. |
+| ``FlagValueDictionary`` | A simple dictionary that is great for testing or other integrations. |
 | `Snapshot` | All snapshots taken of a ``FlagPole`` can be used as a source. |
 
 See the full documentation on <doc:CustomSources> for more on working with sources and how to define your own.
@@ -113,7 +117,7 @@ var snapshot = flagPole.emptySnapshot()
 
 // update some values and states
 snapshot.login.forgotPassword = false
-snapshot.profile.password = false
+snapshot.profile.password.changePassword = false
 
 // apply that snapshot - only the two values above will change
 flagPole.insert(snapshot: snapshot, at: 0)
@@ -170,16 +174,13 @@ Vexil includes support for a number of sources out of the box, including `UserDe
 
 - <doc:CustomSources>
 - ``FlagValueSource``
+- ``NonSendableFlagValueSource``
+- ``FlagValueSourceCoordinator``
 - ``FlagValueDictionary``
 - ``BoxedFlagValue``
 
 ### Supporting Types
 
 - ``FlagDisplayValue``
-
-<!--### Diagnostics-->
-<!---->
-<!--- <doc:Diagnostics>-->
-<!--- ``FlagPoleDiagnostic``-->
 
 [swift-argument-parser]: https://github.com/apple/swift-argument-parser
