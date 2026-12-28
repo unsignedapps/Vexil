@@ -86,7 +86,7 @@ extension FlagWigwag: AsyncSequence {
 
     public typealias Element = Output
 
-    public typealias Sequence = AsyncChain2Sequence<AsyncSyncSequence<[Output]>, AsyncMapSequence<FilteredFlagChangeStream, Output>>
+    public typealias Sequence = AsyncRemoveDuplicatesSequence<AsyncChain2Sequence<AsyncSyncSequence<[Output]>, AsyncMapSequence<FilteredFlagChangeStream, Output>>>
 
     public var changes: FilteredFlagChangeStream {
         FilteredFlagChangeStream(filter: .some([ keyPath ]), base: lookup.changes)
@@ -101,6 +101,7 @@ extension FlagWigwag: AsyncSequence {
             [ getOutput() ].async,
             changes.map { _ in getOutput() },
         )
+        .removeDuplicates { $0.boxedFlagValue == $1.boxedFlagValue }
     }
 
     public func makeAsyncIterator() -> Sequence.AsyncIterator {

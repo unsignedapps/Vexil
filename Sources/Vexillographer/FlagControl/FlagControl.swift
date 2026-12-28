@@ -102,8 +102,9 @@ public struct FlagControl<Value: FlagValue, Content: View>: View {
         }
 
         do {
-            cachedValue = nonEditableValue
+            // Another source could be backed by the same storage so we need to clear the value before resolving
             try editableSource.setFlagValue(nil as Value?, key: wigwag.key)
+            cachedValue = nonEditableValue
         } catch {
             print("Error trying to reset value.")
         }

@@ -80,6 +80,11 @@ struct FlagTextField<Value: FlagValue>: View {
             }
             let newText = format(cachedText)
             self.cachedText = newText
+
+            // Don't save an override if nothing was changed
+            guard newText != value[keyPath: formatted] else {
+                return
+            }
             value[keyPath: formatted] = newText
         }
         .focused($isFocused)
