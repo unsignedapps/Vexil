@@ -24,7 +24,7 @@ extension FlagTextField where Value.BoxedValueType: BinaryFloatingPoint {
             editingFormat: { $0 },
         )
 #if os(iOS) || os(tvOS)
-        self = keyboardType(.decimalPad)
+        keyboardType = .decimalPad
 #endif
     }
 
@@ -62,7 +62,7 @@ extension FlagTextField {
             editingFormat: { $0 },
         )
 #if os(iOS) || os(tvOS)
-        self = keyboardType(.decimalPad)
+        keyboardType = .decimalPad
 #endif
 
     }

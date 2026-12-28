@@ -24,7 +24,7 @@ extension FlagTextField where Value.BoxedValueType: BinaryInteger {
             editingFormat: { $0.filter(\.isNumber) },
         )
 #if os(iOS) || os(tvOS)
-        self = keyboardType(.numberPad)
+        keyboardType = .numberPad
 #endif
     }
 
@@ -62,7 +62,7 @@ extension FlagTextField {
             editingFormat: { $0.filter(\.isNumber) },
         )
 #if os(iOS) || os(tvOS)
-        self = keyboardType(.numberPad)
+        keyboardType = .numberPad
 #endif
     }
 
