@@ -17,7 +17,6 @@ import Foundation
 import Testing
 @testable import Vexil
 
-@Suite("UserDefaults source IDs")
 struct UserDefaultsSourceIDTests {
 
     @Test
