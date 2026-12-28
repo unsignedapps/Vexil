@@ -14,17 +14,78 @@
 import SwiftUI
 import Vexil
 
+/// A searchable list of every flag on a flag pole, with controls to edit their values.
+///
+/// Vexillographer provides its own list and search field, so place it directly inside a
+/// navigation container rather than inside a `Form` or `List`:
+///
+/// ```swift
+/// NavigationStack {
+///     Vexillographer(flagPole: flagPole, editableSource: UserDefaults.standard)
+/// }
+/// ```
+///
 public struct Vexillographer: View {
 
     @State
     private var searchText = ""
 
+    /// Attaches the flag pole passed to an initialiser, if there was one.
+    private var attachFlagPole: ((AnyView) -> AnyView)?
+
+    // MARK: - Initialisation
+
+    /// Initialises a new `Vexillographer` that displays the flag pole attached to a parent view.
+    ///
+    /// A parent view must attach the flag pole with the `flagPole(_:editableSource:)` modifier.
+    /// Use this when you also display your own ``FlagControl`` views for the same flag pole.
+    ///
     public init() {}
 
+    /// Initialises a new `Vexillographer` instance with the provided FlagPole and source
+    ///
+    /// - Parameters:
+    ///   - flagPole:           A `FlagPole` instance manages the flag and source hierarchy we want to display
+    ///   - editableSource:     An optional `FlagValueSource` for editing the flag values in. If `nil` the flag values are displayed read-only
+    ///
+    public init(flagPole: FlagPole<some FlagContainer>, editableSource: (any FlagValueSource)? = nil) {
+        self.attachFlagPole = { AnyView($0.flagPole(flagPole, editableSource: editableSource)) }
+    }
+
+    /// Initialises a new `Vexillographer` instance with the provided FlagPole and a source that
+    /// is not `Sendable`, such as `UserDefaults`.
+    ///
+    /// If the flag pole already has a source wrapping the same underlying source, that one is used.
+    ///
+    /// - Parameters:
+    ///   - flagPole:           A `FlagPole` instance manages the flag and source hierarchy we want to display
+    ///   - editableSource:     The source for editing the flag values in.
+    ///
+    public init(flagPole: FlagPole<some FlagContainer>, editableSource: some NonSendableFlagValueSource) {
+        self.init(flagPole: flagPole, editableSource: flagPole.editableSource(for: editableSource))
+    }
+
+    @available(*, deprecated, renamed: "init(flagPole:editableSource:)")
+    public init(flagPole: FlagPole<some FlagContainer>, source: (any FlagValueSource)?) {
+        self.init(flagPole: flagPole, editableSource: source)
+    }
+
+    @available(*, deprecated, renamed: "init(flagPole:editableSource:)")
+    public init(flagPole: FlagPole<some FlagContainer>, source: some NonSendableFlagValueSource) {
+        self.init(flagPole: flagPole, editableSource: source)
+    }
+
+    // MARK: - Body
+
     public var body: some View {
-        FlagList(searchText: searchText)
+        let list = FlagList(searchText: searchText)
             // Want to make this opt in?
             .searchable(text: $searchText)
+        if let attachFlagPole {
+            attachFlagPole(AnyView(list))
+        } else {
+            list
+        }
     }
 
 }
