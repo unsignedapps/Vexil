@@ -13,16 +13,7 @@
 
 #if !os(Linux)
 
-#if canImport(AppKit)
-import AppKit
-#endif
-
-import AsyncAlgorithms
 import Foundation
-
-#if canImport(UIKit)
-import UIKit
-#endif
 
 /// Provides support for using `UserDefaults` as a `FlagValueSource`
 extension UserDefaults: NonSendableFlagValueSource {
@@ -65,87 +56,23 @@ extension UserDefaults: NonSendableFlagValueSource {
 
     }
 
-#if os(watchOS)
+    /// Emits when this instance is changed from within the app, and whenever the app becomes active, as the values
+    /// could have been changed by another app sharing the same suite while we were in the background.
+    public func flagValueChanges(keyPathMapper: @Sendable @escaping (String) -> FlagKeyPath) -> AsyncStream<FlagChange> {
+        // We use raw notification names below because the class properties are painfully @MainActor
+        var notifications: [(name: Notification.Name, object: AnyObject?)] = [
+            (UserDefaults.didChangeNotification, self),
+        ]
 
-    public typealias ChangeStream = AsyncMapSequence<AsyncFilterSequence<NotificationCenter.Notifications>, FlagChange>
-
-    public func flagValueChanges(keyPathMapper: @escaping (String) -> FlagKeyPath) -> ChangeStream {
-        let this = ObjectIdentifier(self)
-        return NotificationCenter.default
-            .notifications(named: UserDefaults.didChangeNotification)
-            .filter { $0.object.isIdentical(to: this) }
-            .map { _ in
-                FlagChange.all
-            }
-    }
-
-#elseif os(macOS)
-
-    public typealias ChangeStream = AsyncMapSequence<
-        AsyncChain2Sequence<
-            AsyncFilterSequence<NotificationCenter.Notifications>,
-            NotificationCenter.Notifications,
-        >,
-        FlagChange,
-    >
-
-    public func flagValueChanges(keyPathMapper: @Sendable @escaping (String) -> FlagKeyPath) -> ChangeStream {
-        let this = ObjectIdentifier(self)
-        return chain(
-            NotificationCenter.default
-                .notifications(named: UserDefaults.didChangeNotification)
-                .filter { $0.object.isIdentical(to: this) },
-
-            // We use the raw value here because the class property is painfully @MainActor
-            NotificationCenter.default.notifications(named: .init("NSApplicationDidBecomeActiveNotification")),
-        )
-        .map { _ in
-            FlagChange.all
-        }
-    }
-
-#elseif canImport(UIKit)
-
-    public typealias ChangeStream = AsyncMapSequence<
-        AsyncChain2Sequence<
-            AsyncFilterSequence<NotificationCenter.Notifications>,
-            NotificationCenter.Notifications,
-        >,
-        FlagChange,
-    >
-
-    public func flagValueChanges(keyPathMapper: @escaping (String) -> FlagKeyPath) -> ChangeStream {
-        let this = ObjectIdentifier(self)
-        return chain(
-            NotificationCenter.default
-                .notifications(named: UserDefaults.didChangeNotification)
-                .filter { $0.object.isIdentical(to: this) },
-
-            // We use the raw value here because the class property is painfully @MainActor
-            NotificationCenter.default.notifications(named: .init("UIApplicationDidBecomeActiveNotification")),
-        )
-        .map { _ in
-            FlagChange.all
-        }
-    }
-
-#else
-
-    /// No support for real-time flag publishing with `UserDefaults` on Linux
-    public func flagValueChanges(keyPathMapper: @escaping (String) -> FlagKeyPath) -> EmptyFlagChangeStream {
-        .init()
-    }
-
+#if os(macOS)
+        notifications.append((.init("NSApplicationDidBecomeActiveNotification"), nil))
+#elseif !os(watchOS)
+        notifications.append((.init("UIApplicationDidBecomeActiveNotification"), nil))
 #endif
-}
 
-private extension Any? {
-    func isIdentical(to object: ObjectIdentifier) -> Bool {
-        guard let self = self as? AnyObject else {
-            return false
-        }
-        return ObjectIdentifier(self) == object
+        return .changes(on: notifications)
     }
+
 }
 
 #endif // !os(Linux)
