@@ -43,6 +43,47 @@ struct FlagPoleContext {
 
 }
 
+/// What the Vexillographer list should display for a given context and search state.
+enum FlagListContent {
+
+    /// No flag pole has been attached to the view hierarchy.
+    case unattached
+
+    /// The flag pole has no visible flags.
+    case noFlags
+
+    /// The search matched no visible flags.
+    case noResults(searchText: String)
+
+    /// The items to display.
+    case items([any FlagPoleItem])
+
+}
+
+extension FlagPoleContext {
+
+    /// Whether a flag pole has been attached with `flagPole(_:editableSource:)`.
+    var isAttached: Bool {
+        streamManager != nil
+    }
+
+    func content(searchText: String, isSearching: Bool) -> FlagListContent {
+        guard isAttached else {
+            return .unattached
+        }
+        let visibleItems = items.filter { $0.isHidden == false }
+        guard visibleItems.isEmpty == false else {
+            return .noFlags
+        }
+        guard isSearching else {
+            return .items(visibleItems)
+        }
+        let matchingItems = items(matching: searchText)
+        return matchingItems.isEmpty ? .noResults(searchText: searchText) : .items(matchingItems)
+    }
+
+}
+
 extension EnvironmentValues {
 
     @Entry
