@@ -24,7 +24,7 @@
 
 ## Documentation
 
-In addition to this README, which covers basic usage and installation, you can find more documentation on our website: https://vexil.unsignedapps.com/
+In addition to this README, which covers basic usage and installation, you can find [more documentation on the Swift Package Index](https://swiftpackageindex.com/unsignedapps/vexil/v2.2.4/documentation/vexil).
 
 ## Usage
 
@@ -181,7 +181,7 @@ Vexil is available under the MIT license. See the [LICENSE](LICENSE) file for mo
 [vexil-logo]: .github/vexil-banner.png
 [swift-argument-parser]: https://github.com/apple/swift-argument-parser
 
-[defining-flags]: https://vexil.unsignedapps.com/documentation/vexil/definingflags
-[flag-value-sources]: https://vexil.unsignedapps.com/documentation/vexil/sources/
-[snapshots]: https://vexil.unsignedapps.com/documentation/vexil/snapshots/
-[vexillographer]: https://vexil.unsignedapps.com/documentation/vexillographer/
+[defining-flags]: https://swiftpackageindex.com/unsignedapps/vexil/v2.2.4/documentation/vexil/definingflags
+[flag-value-sources]: https://swiftpackageindex.com/unsignedapps/vexil/v2.2.4/documentation/vexil/sources/
+[snapshots]: https://swiftpackageindex.com/unsignedapps/vexil/v2.2.4/documentation/vexil/snapshots/
+[vexillographer]: https://swiftpackageindex.com/unsignedapps/vexil/v2.2.4/documentation/vexillographer/
