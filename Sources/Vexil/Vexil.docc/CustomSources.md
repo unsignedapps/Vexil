@@ -6,78 +6,79 @@ A basic walkthrough in creating a custom ``FlagValueSource``, using the bundled 
 
 Because a ``FlagValueSource`` is effectively a plain key-value dictionary, the simplest source is exactly that: a `Dictionary<String, Any>`.
 
-There are the two methods from the protocol you need to implement: ``FlagValueSource/flagValue(key:)`` and ``FlagValueSource/setFlagValue(_:key:)``.
+There are three methods you need to implement: ``FlagValueSource/flagValue(key:)``, ``FlagValueSource/setFlagValue(_:key:)`` and ``FlagValueSource/flagValueChanges(keyPathMapper:)``. You also need to provide an ID that is unique to that instance, and a name to display in Vexillographer.
+
+A ``FlagPole`` can be used from any thread, so a ``FlagValueSource`` must be `Sendable`. The simplest way to do that is to protect your storage with a lock, or `Mutex` if your deployment targets support it:
 
 ```swift
-class FlagValueDictionary: FlagValueSource {
+import Synchronization
+import Vexil
 
-    var storage: [String: Any]
+final class DictionarySource: FlagValueSource {
 
-    init (_ dictionary: [String: Any] = [:]) {
-        self.storage = dictionary
+    let flagValueSourceID = UUID().uuidString
+    let flagValueSourceName = "Dictionary"
+
+    private let storage = Mutex<[String: BoxedFlagValue]>([:])
+
+    func flagValue<Value: FlagValue>(key: String) -> Value? {
+        storage.withLock { $0[key] }
+            .flatMap { Value(boxedFlagValue: $0) }
     }
 
-    var name: String {
-        return String(describing: Self.self)
+    func setFlagValue(_ value: (some FlagValue)?, key: String) throws {
+        let boxed = value?.boxedFlagValue
+        storage.withLock { $0[key] = boxed }
     }
 
-    func flagValue<Value>(key: String) -> Value? where Value: FlagValue {
-        return self.storage[key] as? Value
+    // This source doesn't support real-time updates
+    func flagValueChanges(keyPathMapper: @Sendable @escaping (String) -> FlagKeyPath) -> EmptyFlagChangeStream {
+        EmptyFlagChangeStream()
     }
 
-    func setFlagValue<Value>(_ value: Value?, key: String) throws where Value: FlagValue {
-        if let value = value {
-            self.storage.updateValue(value, forKey: key)
-        } else {
-            self.storage.removeValue(forKey: key)
-        }
-    }
 }
 ```
 
-Thats it.
+That's it.
+
+If your source can't be made `Sendable`, conform to ``NonSendableFlagValueSource`` instead. It has the same requirements, and you wrap it in a ``FlagValueSourceCoordinator`` when adding it to a ``FlagPole``.
 
 ## Real-time flag value publishing
 
-If you're using the `Publisher`s provided by Vexil though, you'll want to make sure your custom source also notifies the ``FlagPole`` when it is changed. To do that there is a simple additional function in the protocol you need to implement: ``FlagValueSource/valuesDidChange(keys:)-7y64r``.
+If you're observing flag changes you'll want to make sure your custom source also notifies the ``FlagPole`` when it is changed. To do that, return an `AsyncSequence` of ``FlagChange`` from ``FlagValueSource/flagValueChanges(keyPathMapper:)``.
 
-(At the time of writing this document, Combine is still not available on Linux, so we take care in our implementation. These conditional compilation steps are omitted from the examples for brevity.)
+If you know which flags have changed, use the `keyPathMapper` to turn their keys into key paths and emit ``FlagChange/some(_:)``. Otherwise emit ``FlagChange/all``.
 
-Here is a fuller example of the `FlagValueDictionary` above.
+Here is a source that adds this to the example above:
 
 ```swift
-class FlagValueDictionary: FlagValueSource {
+final class ObservableDictionarySource: FlagValueSource {
 
-    var storage: [String: Any]
+    let flagValueSourceID = UUID().uuidString
+    let flagValueSourceName = "Observable Dictionary"
 
-    private var subject = PassthroughSubject<Set<String>, Never>()
+    private let storage = Mutex<[String: BoxedFlagValue]>([:])
+    private let (stream, continuation) = AsyncStream<String>.makeStream()
 
-    init (_ dictionary: [String: Any] = [:]) {
-        self.storage = dictionary
+    func flagValue<Value: FlagValue>(key: String) -> Value? {
+        storage.withLock { $0[key] }
+            .flatMap { Value(boxedFlagValue: $0) }
     }
 
-    var name: String {
-        return String(describing: Self.self)
+    func setFlagValue(_ value: (some FlagValue)?, key: String) throws {
+        let boxed = value?.boxedFlagValue
+        storage.withLock { $0[key] = boxed }
+        continuation.yield(key)
     }
 
-    func flagValue<Value> (key: String) -> Value? where Value: FlagValue {
-        return self.storage[key] as? Value
+    func flagValueChanges(keyPathMapper: @Sendable @escaping (String) -> FlagKeyPath) -> AsyncMapSequence<AsyncStream<String>, FlagChange> {
+        stream.map { FlagChange.some([ keyPathMapper($0) ]) }
     }
 
-    func setFlagValue<Value> (_ value: Value?, key: String) throws where Value: FlagValue {
-        if let value = value {
-            self.storage.updateValue(value, forKey: key)
-        } else {
-            self.storage.removeValue(forKey: key)
-        }
-        self.subject.send([key])
-    }
-    
-    func valuesDidChange (keys: Set<String>) -> AnyPublisher<Set<String>, Never>? {
-        self.subject.eraseToAnyPublisher()
-    }
 }
 ```
+
+An `AsyncStream` can only be iterated once, so a source like this one can only be added to a single ``FlagPole``, and won't report changes if it is removed and added back. If you need either of those, create a new stream for each call to ``FlagValueSource/flagValueChanges(keyPathMapper:)``.
 
 ## Boxing flag values
 
@@ -157,44 +158,37 @@ extension BoxedFlagValue {
 }
 ```
 
-### Implementing ``FlagValueSource``
+### Implementing the source
 
-Once we have that translation between a ``BoxedFlagValue`` and `NSObject` done, the rest of implementing ``FlagValueSource`` for `UserDefaults` becomes pretty simple:
+Once we have that translation between a ``BoxedFlagValue`` and `NSObject` done, the rest of the implementation for `UserDefaults` becomes pretty simple. As `UserDefaults` is not `Sendable`, it conforms to ``NonSendableFlagValueSource``:
 
 ```swift
-extension UserDefaults: FlagValueSource {
+extension UserDefaults: NonSendableFlagValueSource {
 
-    public var name: String {
-        return "UserDefaults\(self == UserDefaults.standard ? ".standard" : "")"
-    }
-
-    public func flagValue<Value>(key: String) -> Value? where Value: FlagValue {
+    public func flagValue<Value: FlagValue>(key: String) -> Value? {
 
         // get the NSObject for the specified key and translate it into a `BoxedFlagValue`
         guard
-            let object = self.object(forKey: key),
+            let object = object(forKey: key),
             let boxed = BoxedFlagValue(object: object, typeHint: Value.self)
-        else { return nil }
+        else {
+            return nil
+        }
 
         return Value(boxedFlagValue: boxed)
     }
 
-    public func setFlagValue<Value>(_ value: Value?, key: String) throws where Value: FlagValue {
-        guard let value = value else {
-            self.removeObject(forKey: key)
+    public func setFlagValue(_ value: (some FlagValue)?, key: String) throws {
+        guard let value else {
+            removeObject(forKey: key)
             return
         }
 
         // get the `NSObject` from the `BoxedFlagValue` and set it in the user defaults
-        self.set(value.boxedFlagValue.object, forKey: key)
-
+        set(value.boxedFlagValue.object, forKey: key)
     }
 
-    public func valuesDidChange (keys: Set<String>) -> AnyPublisher<Set<String>, Never>? {
-        return NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
-            .map { _ in [] }
-            .eraseToAnyPublisher()
-    }
+    // and so on
 }
 ```
 
@@ -228,7 +222,7 @@ If we were to attempt to use `get(key:)` directly we'd get an error:
 
 ```swift
 extension AwesomeFlagProvider: FlagValueSource {
-    var name: String { "My Awesome Flag Provider" }
+    // ...
 
     func flagValue<Value>(key: String) -> Value? where Value: FlagValue {
         return self.get(key: key)		// ERROR! Instance method 'get(key:)' requires that 'Value' conform to 'AwesomeFlagType'

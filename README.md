@@ -19,23 +19,22 @@
 * Define your flags in a structured tree
 * Extensible to support any backend flag storage or platform
 * Take and apply snapshots of flag states
-* Get real-time flag updates using Combine
+* Get real-time flag updates using Combine or `AsyncSequence`
 * Vexillographer: A simple SwiftUI interface for editing flags
 
 ## Documentation
 
-In addition to this README, which covers basic usage and installation, you can find more documentation on our website: https://vexil.unsignedapps.com/
+In addition to this README, which covers basic usage and installation, you can find [more documentation on the Swift Package Index](https://swiftpackageindex.com/unsignedapps/vexil/main/documentation/vexil).
 
-## Vexil 3 Migration
+## Vexil 3
 
-Vexil 3 is currently under active development and is a full rewrite using
- [Swift Macros](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/macros/)
+Vexil 3 is a full rewrite using [Swift Macros](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/macros/)
 and the [Visitor Pattern](https://en.wikipedia.org/wiki/Visitor_pattern) to reduce usage of
 [Mirror](https://developer.apple.com/documentation/Swift/Mirror) and memory usage as well as
-improving the overall performance.
+improving the overall performance. It is currently a release candidate.
 
-The document below describes current the current stable 2.x version. If you'd like to learn more about Vexil 3 see
-the [Migrating Guide](https://swiftpackageindex.com/unsignedapps/vexil/v3.0.0-alpha.1/documentation/vexil/migration2-3).
+This document describes Vexil 3. If you're upgrading from Vexil 2 see the [Migration Guide](https://swiftpackageindex.com/unsignedapps/vexil/main/documentation/vexil/migration2-3),
+or if you're staying on Vexil 2 for now see the [`release/v2` branch](https://github.com/unsignedapps/Vexil/tree/release/v2).
 
 ## Usage
 
@@ -48,10 +47,11 @@ Vexil supports a tree of flags, so we need a structure to hold them:
 ```swift
 import Vexil
 
-struct LoginFlags: FlagContainer {
+@FlagContainer
+struct LoginFlags {
 
     @Flag("Enables the forgot password button on the login screen and associated flows")
-    var forgotPassword: Bool
+    var forgotPassword = false
 
 }
 ```
@@ -101,7 +101,9 @@ The Vexil `FlagPole` supports multiple backend flag sources, and ships with the 
 
 | Name | Description |
 |------|-------------|
-| `UserDefaults` | Any `UserDefaults` instance automatically conforms to `FlagValueSource` |
+| `UserDefaults` | Wrap any `UserDefaults` instance in a `FlagValueSourceCoordinator`. |
+| `NSUbiquitousKeyValueStore` | Wrap any `NSUbiquitousKeyValueStore` instance in a `FlagValueSourceCoordinator`. |
+| `FlagValueDictionary` | A simple dictionary that is great for testing or other integrations. |
 | `Snapshot` | All snapshots taken of a FlagPole can be used as a source. |
 
 See the full documentation on [Flag Value Sources][flag-value-sources] for more on working with sources and how to define your own.
@@ -129,7 +131,7 @@ var snapshot = flagPole.emptySnapshot()
 
 // update some values and states
 snapshot.login.forgotPassword = false
-snapshot.profile.password = false
+snapshot.profile.password.changePassword = false
 
 // apply that snapshot - only the two values above will change
 flagPole.insert(snapshot: snapshot, at: 0)
@@ -155,7 +157,7 @@ To use Vexil in your project add it as a dependency in a Swift Package, add it t
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/unsignedapps/Vexil.git", from: "1.0.0")
+    .package(url: "https://github.com/unsignedapps/Vexil.git", from: "3.0.0-rc.1")
 ]
 ```
 
@@ -169,9 +171,9 @@ targets: [
 ]
 ```
 
-### In Xcode 11+
+### In Xcode
 
-To use Vexil in Xcode 11 or higher, navigate to the _File_ menu and choose _Swift Packages_ -> _Add Package Dependency..._, then enter the repository URL and version details for the release as desired.
+To use Vexil in Xcode, navigate to the _File_ menu and choose _Add Package Dependencies..._, then enter the repository URL and version details for the release as desired.
 
 ## Vexillographer: A SwiftUI Flag Manipulation Tool
 
@@ -192,7 +194,7 @@ Vexil is available under the MIT license. See the [LICENSE](LICENSE) file for mo
 [vexil-logo]: .github/vexil-banner.png
 [swift-argument-parser]: https://github.com/apple/swift-argument-parser
 
-[defining-flags]: https://vexil.unsignedapps.com/documentation/vexil/definingflags
-[flag-value-sources]: https://vexil.unsignedapps.com/documentation/vexil/sources/
-[snapshots]: https://vexil.unsignedapps.com/documentation/vexil/snapshots/
-[vexillographer]: https://vexil.unsignedapps.com/documentation/vexillographer/
+[defining-flags]: https://swiftpackageindex.com/unsignedapps/vexil/main/documentation/vexil/definingflags
+[flag-value-sources]: https://swiftpackageindex.com/unsignedapps/vexil/main/documentation/vexil/sources/
+[snapshots]: https://swiftpackageindex.com/unsignedapps/vexil/main/documentation/vexil/snapshots/
+[vexillographer]: https://swiftpackageindex.com/unsignedapps/vexil/main/documentation/vexillographer/

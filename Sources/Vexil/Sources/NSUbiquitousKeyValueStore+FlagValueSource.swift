@@ -13,7 +13,6 @@
 
 #if !os(Linux) && !os(watchOS)
 
-import AsyncAlgorithms
 import Foundation
 
 /// Provides support for using `NSUbiquitousKeyValueStore` as a `NonSendableFlagValueSource`
@@ -59,38 +58,14 @@ extension NSUbiquitousKeyValueStore: NonSendableFlagValueSource {
 
     private static let didChangeInternallyNotification = NSNotification.Name(rawValue: "NSUbiquitousKeyValueStore.didChangeExternallyNotification")
 
-    public typealias ChangeStream = AsyncThrowingMapSequence<
-        AsyncChain2Sequence<
-            AsyncFilterSequence<NotificationCenter.Notifications>,
-            AsyncFilterSequence<NotificationCenter.Notifications>,
-        >,
-        FlagChange,
-    >
-
-    public func flagValueChanges(keyPathMapper: @Sendable @escaping (String) -> FlagKeyPath) -> ChangeStream {
-        let this = ObjectIdentifier(self)
-        return chain(
-            NotificationCenter.default
-                .notifications(named: Self.didChangeExternallyNotification, object: nil)
-                .filter { $0.object.isIdentical(to: this) },
-            NotificationCenter.default
-                .notifications(named: Self.didChangeInternallyNotification, object: nil)
-                .filter { $0.object.isIdentical(to: this) },
-        )
-        .map { _ in
-            FlagChange.all
-        }
+    /// Emits when the store is changed by iCloud, and when a flag value is saved to this instance.
+    public func flagValueChanges(keyPathMapper: @Sendable @escaping (String) -> FlagKeyPath) -> AsyncStream<FlagChange> {
+        .changes(on: [
+            (Self.didChangeExternallyNotification, self),
+            (Self.didChangeInternallyNotification, self),
+        ])
     }
 
-}
-
-private extension Any? {
-    func isIdentical(to object: ObjectIdentifier) -> Bool {
-        guard let self = self as? AnyObject else {
-            return false
-        }
-        return ObjectIdentifier(self) == object
-    }
 }
 
 #endif

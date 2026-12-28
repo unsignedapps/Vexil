@@ -1,7 +1,7 @@
 
 # Defining Flags
 
-Defining Flags is the cornerstone of Vexil. Learn how to structure your ``FlagContainer``, use ``FlagGroup``s and ``Flag``s of various types.
+Defining Flags is the cornerstone of Vexil. Learn how to structure your ``FlagContainer``, use `@FlagGroup`s and `@Flag`s of various types.
 
 ## Overview
 
@@ -12,10 +12,11 @@ Vexil supports a tree of flags, so we need a structure to hold them:
 ```swift
 import Vexil
 
-struct LoginFlags: FlagContainer {
+@FlagContainer
+struct LoginFlags {
 
     @Flag("Enables the forgot password button on the login screen and associated flows")
-    var forgotPassword: Bool
+    var forgotPassword = false
 
 }
 ```
@@ -29,21 +30,24 @@ You can also create nested flag groups. These can live in separate files or anyw
 ```swift
 import Vexil
 
-struct PasswordFlags: FlagContainer {
+@FlagContainer
+struct PasswordFlags {
 
     @Flag("Enables or disables the change password button on the profile screen and associated flows")
-    var changePassword: Bool
+    var changePassword = false
     
 }
 
-struct ProfileFlags: FlagContainer {
+@FlagContainer
+struct ProfileFlags {
 
     @FlagGroup("Flags related to passwords in the profile screen")
     var password: PasswordFlags
 
 }
 
-struct AppFlags: FlagContainer {
+@FlagContainer
+struct AppFlags {
 
     @FlagGroup("Flags that affect the login screen")
     var login: LoginFlags
@@ -62,12 +66,13 @@ So far we've only looked at basic boolean flags, but Vexil supports flags of any
 
 ### Standard Types
 
-You can specify your flag as an integer, double or string. Note that you need to provide a default value for your non-boolean flags.
+You can specify your flag as an integer, double or string. Every flag needs a default value.
 
 ```swift
 import Vexil
 
-struct NormalFlags: FlagContainer {
+@FlagContainer
+struct NormalFlags {
 
     @Flag("This is a demonstration Int flag")
     var myIntFlag = 10
@@ -76,7 +81,7 @@ struct NormalFlags: FlagContainer {
     var myDoubleFlag = 0.5
 
     @Flag("This is a demonstration String flag")
-    var myStringFlag = "Placeholder""
+    var myStringFlag = "Placeholder"
 
 }
 ```
@@ -96,6 +101,7 @@ enum MyTheme: String, FlagValue, CaseIterable {
     case red
 }
 
+@FlagContainer
 struct ThemeFlags {
 
     @Flag("The theme to use for the app")
@@ -115,9 +121,10 @@ struct MyStruct: FlagValue, Codable {
     let property3: String
 }
 
-struct TestFlags: FlagContainer {
+@FlagContainer
+struct TestFlags {
 
-    @Flag(description: "...")
+    @Flag("...")
     var testFlag = MyStruct(property1: "abc123", property2: 123, property3: "🤯")
     
 }
@@ -148,7 +155,7 @@ The following existing types are supported out of the box:
 
 In fact, any type can be used as a flag as long as it conforms to ``FlagValue``. You just need to be to box/unbox it from a simple type that the ``FlagValueSource``s support.
 
-But be warned here, the boxing and unboxing of ``FlagValue``s is designed around what `UserDefaults` supports, and not all ``FlagValueSource` ` backends support all boxed types.
+But be warned here, the boxing and unboxing of ``FlagValue``s is designed around what `UserDefaults` supports, and not all ``FlagValueSource`` backends support all boxed types.
 
 ```swift
 extension MyCustomType: FlagValue {
