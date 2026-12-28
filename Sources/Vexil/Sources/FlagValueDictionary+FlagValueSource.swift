@@ -34,11 +34,11 @@ extension FlagValueDictionary: FlagValueSource {
                 storage.removeValue(forKey: key)
             }
         }
-        continuation.yield(key)
+        changes.send(key)
     }
 
     public func flagValueChanges(keyPathMapper: @Sendable @escaping (String) -> FlagKeyPath) -> AsyncMapSequence<AsyncStream<String>, FlagChange> {
-        stream.map {
+        changes.makeStream().map {
             FlagChange.some([ keyPathMapper($0) ])
         }
     }

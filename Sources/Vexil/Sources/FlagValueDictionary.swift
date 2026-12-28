@@ -37,8 +37,7 @@ public final class FlagValueDictionary: Identifiable, ExpressibleByDictionaryLit
 
     let storage: Lock<DictionaryType>
 
-    let stream: AsyncStream<String>
-    let continuation: AsyncStream<String>.Continuation
+    let changes = KeyChanges()
 
 
     // MARK: - Initialisation
@@ -47,14 +46,12 @@ public final class FlagValueDictionary: Identifiable, ExpressibleByDictionaryLit
     init(id: String, storage: DictionaryType) {
         self.id = id
         self.storage = .init(initialState: storage)
-        (self.stream, self.continuation) = AsyncStream.makeStream()
     }
 
     /// Initialises an empty `FlagValueDictionary`
     public init() {
         self.id = UUID().uuidString
         self.storage = .init(initialState: [:])
-        (self.stream, self.continuation) = AsyncStream.makeStream()
     }
 
     /// Initialises a `FlagValueDictionary` with the specified dictionary
@@ -63,7 +60,6 @@ public final class FlagValueDictionary: Identifiable, ExpressibleByDictionaryLit
         self.storage = .init(initialState: sequence.reduce(into: [:]) { dict, pair in
             dict.updateValue(pair.value, forKey: pair.key)
         })
-        (self.stream, self.continuation) = AsyncStream.makeStream()
     }
 
     /// Initialises a `FlagValueDictionary` using a dictionary literal
@@ -72,7 +68,6 @@ public final class FlagValueDictionary: Identifiable, ExpressibleByDictionaryLit
         self.storage = .init(initialState: elements.reduce(into: [:]) { dict, pair in
             dict.updateValue(pair.1, forKey: pair.0)
         })
-        (self.stream, self.continuation) = AsyncStream.makeStream()
     }
 
     // MARK: - Dictionary Access
@@ -93,13 +88,67 @@ public final class FlagValueDictionary: Identifiable, ExpressibleByDictionaryLit
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.id = try container.decode(String.self, forKey: .id)
         self.storage = try .init(initialState: container.decode(DictionaryType.self, forKey: .storage))
-        (self.stream, self.continuation) = AsyncStream.makeStream()
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
         try container.encode(storage.withLock { $0 }, forKey: .storage)
+    }
+
+}
+
+// MARK: - Change Streams
+
+extension FlagValueDictionary {
+
+    /// Sends the keys that have changed to every subscriber.
+    ///
+    /// Each subscriber gets its own `AsyncStream`, as they can't be shared or iterated again after being cancelled.
+    ///
+    final class KeyChanges: Sendable {
+
+        private struct State {
+            var continuations = [UUID: AsyncStream<String>.Continuation]()
+
+            /// Keys that changed while there were no subscribers, which are sent to the next one.
+            var pending = Set<String>()
+        }
+
+        private let state = Lock<State>(initialState: State())
+
+        func send(_ key: String) {
+            let continuations = state.withLock { state in
+                if state.continuations.isEmpty {
+                    state.pending.insert(key)
+                }
+                return Array(state.continuations.values)
+            }
+            for continuation in continuations {
+                continuation.yield(key)
+            }
+        }
+
+        func makeStream() -> AsyncStream<String> {
+            let id = UUID()
+            let (stream, continuation) = AsyncStream<String>.makeStream()
+            continuation.onTermination = { [weak self] _ in
+                self?.state.withLock { _ = $0.continuations.removeValue(forKey: id) }
+            }
+
+            let pending = state.withLock { state in
+                defer {
+                    state.pending = []
+                }
+                state.continuations[id] = continuation
+                return state.pending
+            }
+            for key in pending {
+                continuation.yield(key)
+            }
+            return stream
+        }
+
     }
 
 }
