@@ -55,23 +55,27 @@ public struct Vexillographer: View {
     /// Initialises a new `Vexillographer` instance with the provided FlagPole and a source that
     /// is not `Sendable`, such as `UserDefaults`.
     ///
-    /// If the flag pole already has a source wrapping the same underlying source, that one is used.
+    /// If the flag pole already has a source wrapping the same instance, that one is used. Otherwise
+    /// the source is wrapped without checking that it is safe to use from other threads, so only pass
+    /// sources that are, like `UserDefaults`.
     ///
     /// - Parameters:
     ///   - flagPole:           A `FlagPole` instance manages the flag and source hierarchy we want to display
     ///   - editableSource:     The source for editing the flag values in.
     ///
-    public init(flagPole: FlagPole<some FlagContainer>, editableSource: some NonSendableFlagValueSource) {
-        self.init(flagPole: flagPole, editableSource: flagPole.editableSource(for: editableSource))
+    public init(flagPole: FlagPole<some FlagContainer>, editableSource: (some NonSendableFlagValueSource)?) {
+        self.init(flagPole: flagPole, editableSource: editableSource.map { flagPole.editableSource(for: $0) })
     }
 
+    /// Initialises a new `Vexillographer` instance using the Vexil 2 parameter label.
     @available(*, deprecated, renamed: "init(flagPole:editableSource:)")
     public init(flagPole: FlagPole<some FlagContainer>, source: (any FlagValueSource)?) {
         self.init(flagPole: flagPole, editableSource: source)
     }
 
+    /// Initialises a new `Vexillographer` instance using the Vexil 2 parameter label.
     @available(*, deprecated, renamed: "init(flagPole:editableSource:)")
-    public init(flagPole: FlagPole<some FlagContainer>, source: some NonSendableFlagValueSource) {
+    public init(flagPole: FlagPole<some FlagContainer>, source: (some NonSendableFlagValueSource)?) {
         self.init(flagPole: flagPole, editableSource: source)
     }
 

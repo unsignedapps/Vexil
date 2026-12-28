@@ -70,3 +70,14 @@ struct AllHiddenFlags {
     var neverShown = false
 
 }
+
+@FlagContainer
+struct DuplicateKeyFlags {
+
+    @Flag(keyStrategy: .customKey("shared"), description: "Original flag")
+    var original = false
+
+    @Flag(keyStrategy: .customKey("shared"), description: "Renamed flag")
+    var renamed = false
+
+}

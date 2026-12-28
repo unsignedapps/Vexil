@@ -40,6 +40,12 @@ struct FlagPoleTreeTests {
     }
 
     @Test
+    func `Builds a tree when two flags share a key`() {
+        let tree = FlagPoleTree(flagPole: FlagPole(hoist: DuplicateKeyFlags.self, sources: []))
+        #expect(tree.items.count == 2)
+    }
+
+    @Test
     func `Cache walks a pole once`() {
         let cache = FlagPoleTreeCache()
         let pole = FlagPole(hoist: TestFlags.self, sources: [])

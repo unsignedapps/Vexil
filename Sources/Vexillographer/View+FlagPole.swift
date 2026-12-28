@@ -34,7 +34,9 @@ public extension View {
     /// inside it can display and edit its flags.
     ///
     /// Use this when your editable source is not `Sendable`, such as `UserDefaults`. If the flag pole
-    /// already has a source wrapping the same underlying source, that one is used.
+    /// already has a source wrapping the same instance, that one is used. Otherwise the source is
+    /// wrapped without checking that it is safe to use from other threads, so only pass sources
+    /// that are, like `UserDefaults`.
     ///
     /// - Parameters:
     ///   - flagPole:           The `FlagPole` whose flags should be displayed.
@@ -42,9 +44,9 @@ public extension View {
     ///
     func flagPole(
         _ flagPole: FlagPole<some FlagContainer>,
-        editableSource: some NonSendableFlagValueSource,
+        editableSource: (some NonSendableFlagValueSource)?,
     ) -> some View {
-        self.flagPole(flagPole, editableSource: flagPole.editableSource(for: editableSource))
+        self.flagPole(flagPole, editableSource: editableSource.map { flagPole.editableSource(for: $0) })
     }
 
 }
@@ -53,11 +55,14 @@ extension FlagPole {
 
     /// Finds the `FlagValueSource` to edit for a source that is not itself `Sendable`.
     ///
-    /// Prefers the flag pole's own source with the same ID, so that edits go through the same
-    /// coordinator the flag pole reads from. Otherwise the source is wrapped in a new coordinator.
-    func editableSource(for source: some NonSendableFlagValueSource) -> any FlagValueSource {
-        let id = source.flagValueSourceID
-        return _sources.first { $0.flagValueSourceID == id } ?? FlagValueSourceCoordinator(uncheckedSource: source)
+    /// Prefers the flag pole's own coordinator for that exact source instance, so that edits go
+    /// through the same coordinator the flag pole reads from. Otherwise the source is wrapped in
+    /// a new coordinator.
+    func editableSource<Source: NonSendableFlagValueSource>(for source: Source) -> any FlagValueSource {
+        for case let coordinator as FlagValueSourceCoordinator<Source> in _sources where coordinator.wraps(source) {
+            return coordinator
+        }
+        return FlagValueSourceCoordinator(uncheckedSource: source)
     }
 
 }

@@ -20,7 +20,7 @@ import Vexil
 struct EntryPointTests {
 
     @Test
-    func `Resolves to the pole's own source when the IDs match`() throws {
+    func `Resolves to the pole's own coordinator for the same instance`() throws {
         let defaults = try #require(UserDefaults(suiteName: "vexillographer-tests-match"))
         defer { defaults.removePersistentDomain(forName: "vexillographer-tests-match") }
         let coordinator = FlagValueSourceCoordinator(uncheckedSource: defaults)
@@ -41,6 +41,44 @@ struct EntryPointTests {
         #expect(resolved.flagValueSourceID == defaults.flagValueSourceID)
     }
 
+    @Test
+    func `Edits the suite that was passed when the pole has several suites`() throws {
+        let first = try #require(UserDefaults(suiteName: "vexillographer-tests-first"))
+        let second = try #require(UserDefaults(suiteName: "vexillographer-tests-second"))
+        defer {
+            first.removePersistentDomain(forName: "vexillographer-tests-first")
+            second.removePersistentDomain(forName: "vexillographer-tests-second")
+        }
+        let pole = FlagPole(
+            hoist: TestFlags.self,
+            sources: [
+                FlagValueSourceCoordinator(uncheckedSource: first),
+                FlagValueSourceCoordinator(uncheckedSource: second),
+            ],
+        )
+
+        try pole.editableSource(for: second).setFlagValue(true, key: "edited")
+
+        #expect(second.object(forKey: "edited") != nil)
+        #expect(first.object(forKey: "edited") == nil)
+    }
+
+    @Test
+    func `Edits a suite the pole does not have rather than a different suite it does`() throws {
+        let inPole = try #require(UserDefaults(suiteName: "vexillographer-tests-in-pole"))
+        let scratch = try #require(UserDefaults(suiteName: "vexillographer-tests-scratch"))
+        defer {
+            inPole.removePersistentDomain(forName: "vexillographer-tests-in-pole")
+            scratch.removePersistentDomain(forName: "vexillographer-tests-scratch")
+        }
+        let pole = FlagPole(hoist: TestFlags.self, sources: [FlagValueSourceCoordinator(uncheckedSource: inPole)])
+
+        try pole.editableSource(for: scratch).setFlagValue(true, key: "edited")
+
+        #expect(scratch.object(forKey: "edited") != nil)
+        #expect(inPole.object(forKey: "edited") == nil)
+    }
+
 }
 
 // MARK: - Call shapes that must keep compiling
@@ -56,6 +94,7 @@ private func currentCallShapes(pole: FlagPole<TestFlags>, dictionary: FlagValueD
         Vexillographer(flagPole: pole, editableSource: nil),
         Vexillographer(flagPole: pole, editableSource: dictionary),
         Vexillographer(flagPole: pole, editableSource: UserDefaults.standard),
+        Vexillographer(flagPole: pole, editableSource: UserDefaults(suiteName: "group.example")),
     ]
 }
 
@@ -67,5 +106,6 @@ private func vexil2CallShapes(pole: FlagPole<TestFlags>, dictionary: FlagValueDi
         Vexillographer(flagPole: pole, source: nil),
         Vexillographer(flagPole: pole, source: dictionary),
         Vexillographer(flagPole: pole, source: UserDefaults.standard),
+        Vexillographer(flagPole: pole, source: UserDefaults(suiteName: "group.example")),
     ]
 }

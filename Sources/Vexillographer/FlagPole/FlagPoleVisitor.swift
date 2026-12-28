@@ -64,7 +64,8 @@ private extension FlagContainer {
 
     /// A map of type-erased key paths by flag key path.
     var keyPathByFlagKeyPath: [FlagKeyPath: AnyKeyPath] {
-        Dictionary(uniqueKeysWithValues: _allFlagKeyPaths.map { ($0.value, $0.key) })
+        // Two flags can share a key, so keep the first rather than trapping on the duplicate.
+        Dictionary(_allFlagKeyPaths.map { ($0.value, $0.key) }, uniquingKeysWith: { first, _ in first })
     }
 
 }
