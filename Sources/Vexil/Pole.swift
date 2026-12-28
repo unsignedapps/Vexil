@@ -28,11 +28,12 @@ import Foundation
 /// Each `FlagPole` must be initalised with the type of a `FlagContainer`:
 ///
 /// ```swift
-/// struct MyFlags: FlagContainer {
+/// @FlagContainer
+/// struct MyFlags {
 ///     // ...
 /// }
 ///
-/// let flagPpole = FlagPole(hoist: MyFlags.self)
+/// let flagPole = FlagPole(hoist: MyFlags.self)
 /// ```
 ///
 /// You can then interact with the `FlagPole` using dynamic member lookup:
@@ -61,7 +62,7 @@ public final class FlagPole<RootGroup: FlagContainer>: Sendable {
     /// An Array of `FlagValueSource`s that are used during flag value lookup.
     /// The order of this Array is the order used when looking up flag values.
     ///
-    /// To update the list of sources use ``
+    /// To update the list of sources use ``updateSources(_:)``
     ///
     public var _sources: [any FlagValueSource] {
         manager.withLockUnchecked {
@@ -311,7 +312,7 @@ public final class FlagPole<RootGroup: FlagContainer>: Sendable {
     /// override the values in the FlagPole without saving it to a source, but you can also
     /// insert it anywhere in the hierarchy you need.
     ///
-    /// - Note: You can also manipulate `_sources` directly.
+    /// - Note: You can also manipulate the sources directly with ``updateSources(_:)``.
     ///
     /// - Parameters:
     ///   - snapshot:       The `Snapshot` to be inserted
@@ -325,7 +326,7 @@ public final class FlagPole<RootGroup: FlagContainer>: Sendable {
 
     /// Appends a `Snapshot` to the end of the `FlagPole`s source hierarchy.
     ///
-    /// - Note: You can also manipulate `_sources` directly.
+    /// - Note: You can also manipulate the sources directly with ``updateSources(_:)``.
     ///
     /// - Parameters:
     ///   - snapshot:       The `Snapshot` to be added to the source hierarchy.
@@ -338,7 +339,7 @@ public final class FlagPole<RootGroup: FlagContainer>: Sendable {
 
     /// Removes a `Snapshot` from the `FlagPole`s source hierarchy.
     ///
-    /// - Note: You can also manipulate `_sources` directly.
+    /// - Note: You can also manipulate the sources directly with ``updateSources(_:)``.
     ///
     /// - Parameters:
     ///   - snapshot:       The `Snapshot` to be removed from the source hierarchy.
@@ -368,7 +369,7 @@ public final class FlagPole<RootGroup: FlagContainer>: Sendable {
     /// snapshot.subgroup.showMyTestFeature = true
     ///
     /// // Save that back to `UserDefaults`. Only `subgroup.show-my-test-feature` will be saved.
-    /// try flagPole.save(snapshot: snapshot, to: UserDefaults.standard)
+    /// try flagPole.save(snapshot: snapshot, to: FlagValueSourceCoordinator(uncheckedSource: UserDefaults.standard))
     /// ```
     ///
     /// - Parameters:
@@ -402,7 +403,7 @@ public final class FlagPole<RootGroup: FlagContainer>: Sendable {
     ///
     /// ```swift
     /// /// Copies any flags currently saved in the `UserDefaults` to a `FlagValueDictionary`
-    /// let defaults = UserDefaults.standard
+    /// let defaults = FlagValueSourceCoordinator(uncheckedSource: UserDefaults.standard)
     /// let dictionary = FlagValueDictionary()
     /// try flagPole.copyFlagValues(from: defaults, to: dictionary)
     /// ```

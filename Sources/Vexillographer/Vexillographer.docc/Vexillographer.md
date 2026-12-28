@@ -66,7 +66,17 @@ struct SettingsView: View {
 
 While you can include Vexillographer in your app hidden behind some secret gesture or conditional compilation or feature flag technique (mind that inception), we strongly recommend you don't do this.
 
-Instead, create a separate app and using [App Groups][app-groups] setup [shared user defaults][shared-userdefaults] between it and your app. You can use that shared `UserDefaults` as your main `FlagValueSource`, or you can include multiple ones to keep local overrides separate.
+Instead, create a separate app and using [App Groups][app-groups] setup [shared user defaults][shared-userdefaults] between it and your app. Add the shared `UserDefaults` to your app's `FlagPole` as one of its sources, and pass the same suite to Vexillographer as its `editableSource`:
+
+```swift
+let defaults = UserDefaults(suiteName: "group.com.example.flags")!
+let flagPole = FlagPole(
+    hoist: AppFlags.self,
+    sources: [ FlagValueSourceCoordinator(uncheckedSource: defaults) ]
+)
+```
+
+Your app will pick up any changes the next time it becomes active.
 
 ## Topics
 
