@@ -40,9 +40,27 @@ struct FlagPoleTreeTests {
     }
 
     @Test
-    func `Builds a tree when two flags share a key`() {
-        let tree = FlagPoleTree(flagPole: FlagPole(hoist: DuplicateKeyFlags.self, sources: []))
-        #expect(tree.items.count == 2)
+    func `Reports both flags when two share a key`() {
+        let visitor = FlagPoleVisitor(lookup: FlagPole(hoist: TestFlags.self, sources: []))
+        let error = #expect(throws: DuplicateFlagKey.self) {
+            try visitor.record([
+                (FlagKeyPath("shared"), \DuplicateKeyFlags.original),
+                (FlagKeyPath("shared"), \DuplicateKeyFlags.renamed),
+            ])
+        }
+        #expect(error?.key == "shared")
+        #expect(error?.description.contains("original") == true)
+        #expect(error?.description.contains("renamed") == true)
+    }
+
+    @Test
+    func `Records flags with distinct keys`() throws {
+        let visitor = FlagPoleVisitor(lookup: FlagPole(hoist: TestFlags.self, sources: []))
+        try visitor.record([
+            (FlagKeyPath("first"), \DuplicateKeyFlags.original),
+            (FlagKeyPath("second"), \DuplicateKeyFlags.renamed),
+        ])
+        #expect(visitor.keyPathByFlagKeyPath.count == 2)
     }
 
     @Test

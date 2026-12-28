@@ -71,6 +71,7 @@ struct AllHiddenFlags {
 
 }
 
+/// Never hoisted: Vexillographer traps on duplicate keys. Used for its key paths only.
 @FlagContainer
 struct DuplicateKeyFlags {
 
